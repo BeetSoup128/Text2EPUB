@@ -70,14 +70,15 @@ class Config(NamedTuple):
     utils: str = "./Utils"
     sync: str = "NoSync!!!"
 
-    def findall(self) -> list[Path]:
-        result = []
-        for k in os.listdir(self.targ):
-            tmp = Path(k)
-            if tmp.is_file() and tmp.suffix.lower() == ".txt":
-                result.append(tmp)
-        return result
-
+    def findall(self,IgnoreExists:bool=True) -> Iterable[Path]:
+        here = Path(self.targ)
+        if IgnoreExists:
+            return set(here.glob("*.txt")) - set([_.with_suffix(".txt") for _ in here.glob("*.ePub")])
+        return here.glob("*.txt")
+    
+    def manageall(self)->Iterable[Path]:
+        here = Path(self.targ)
+        return set(here.glob("*.txt")).union( set([_.with_suffix(".txt") for _ in here.glob("*.ePub")]) )
     @staticmethod
     def MoveA(srcs: list[Path], dst: Path) -> None:
         if not os.path.exists(dst):

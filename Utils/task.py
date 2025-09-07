@@ -42,6 +42,12 @@ src: url(\"./{naming["filename"]}\") format(\"woff2\")}}\n''' + CSS
     itemfont = epub.EpubItem(
         naming["filename"], naming["filename"], "font/ttf", fontPromise.get())
     return [itemcss, itemfont]
+def LoadCover(FPth:Path,FBook:epub.EpubBook):
+    if FPth.with_suffix(".cover.png").exists():
+        FBook.set_cover("Cover.cov",FPth.with_suffix(".cover.png").read_bytes(),False)
+    elif FPth.with_suffix(".cover.jpg").exists():
+        FBook.set_cover("Cover.cov",FPth.with_suffix(".cover.jpg").read_bytes(),False)
+
 
 
 class TextAttributes(NamedTuple):
@@ -137,13 +143,14 @@ class Loader:
             if text is None:
                 raise Exception("Unsupported encoding.")
         self.TextLine = [_.rstrip() for _ in text if not _.isspace() and _]
-        return (attr, EpubBulider.Phase(self.TextLine, [self.strFMT(
-            _) for _ in self.TextLine], [self.strXMLFMT(_) for _ in self.TextLine]),)
+        fmtTexts = [self.strFMT(
+            _) for _ in self.TextLine]
+        return (attr, EpubBulider.Phase(self.TextLine, fmtTexts))
 
     @staticmethod
     def strFMT(iStr: str) -> str:
-        return Conv(iStr, "zh-hans").replace('“', '「').replace('”', '」')\
-            .replace('‘','『').replace('’', '』').replace("&nbsp;", '').replace('\\n', '')
+        return Conv(iStr, "zh-hans").replace("&nbsp;", '').replace('\\n', '')\
+            .replace('“', '「').replace('”', '」').replace('‘','『').replace('’', '』')
 
     @staticmethod
     def strXMLFMT(iStr: str) -> str:
@@ -200,12 +207,10 @@ class EpubBulider:
     class Phase:
         raw: list[str]
         FMT: list[str]
-        XMLFMT: list[str]
 
-        def __init__(self, r: list[str], f: list[str], x: list[str]):
+        def __init__(self, r: list[str], f: list[str]):
             self.raw = [""] + r
             self.FMT = [""] + f
-            self.XMLFMT = [""] + x
             self.listMatchedLines: list[list[int]] = []
             self.lsdictMarkerName: list[dict[int, str]] = []
 
@@ -236,7 +241,7 @@ class EpubBulider:
                 self.listMatchedLines.insert(
                     0, [idx for idx, words in enumerate(self.raw) if re.match(patten, words)])
                 self.lsdictMarkerName.insert(
-                    0, {idx: self.XMLFMT[idx] for idx in self.listMatchedLines[0]})
+                    0, {idx: self.FMT[idx] for idx in self.listMatchedLines[0]})
 
         def BuildNodes(self, TitlePage=True,
                        VolumeName: str = "MAIN") -> list["EpubBulider.Node"]:
@@ -450,8 +455,7 @@ class EpubBulider:
         for item in BuildCssWithFont(self.Font):
             self.book.add_item(item)
         # Setting the Cover
-        if False:
-            self.book.set_cover("defaultcover", '', False)
+        LoadCover(self.t._Path,self.book)
         ####
         FinalName = self.t._name + ".epub"
         writer = epub.EpubWriter(FinalName, self.book)

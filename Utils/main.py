@@ -10,17 +10,16 @@ def main():
         sync="C:/Users/BeetSoup/OneDrive/!Novel"
     )
     tui = TUI()
-    finalPaths = []
     for p in config.findall():
         tui.Display.Temp(f"Found {p}")
         EpubBulider(p, config, tui).run()
         try:
             tui.Display.Temp(f"Converted {p}")
-            finalPaths.append(p)
         except BaseException as e:
             tui.Display.Temp(f"Error converting {p}: {e}")
             tui.input("Press Enter to continue...")
     tui.clearAll()
+    finalPaths = list(config.manageall())
     tui.add("[red]=All works has done=",
             f"[blue]Books[green]{finalPaths}[blue]try to backup or sync.")
     tui.Display.Temp(f"[red]Backup towards [green]{config.cache}")

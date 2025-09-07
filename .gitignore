@@ -2,9 +2,4 @@
 *.txt
 .gitignore
 !!!Backups
-Utils/installer.py
-Utils/*.ttf
-Utils/style.css
-Utils/txtPub_old.py
-Utils/test.py
 Utils/__pycache__/
